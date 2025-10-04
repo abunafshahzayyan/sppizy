@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SPP IZY — Dashboard Full</title>
+<style>
+  :root{--primary:#4f46e5;--danger:#ef4444;--ok:#16a34a;--muted:#666;}
+  body{font-family:Inter, Arial,sans-serif;margin:0;padding:12px;background:#f4f4f9;color:#111;}
+  h1,h2,h3{margin:8px 0;}
+  .app{max-width:980px;margin:6px auto;display:flex;flex-direction:column;gap:12px;}
+  form{background:#fff;padding:12px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.06);display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  label{font-size:13px;color:#333;margin-bottom:4px;display:block;}
+  input,select,button{padding:8px;border-radius:8px;border:1px solid #d1d5db;font-size:14px;}
+  button.primary{grid-column:span 2;background:var(--primary);color:#fff;border:none;padding:10px;border-radius:8px;font-weight:600;cursor:pointer;}
+  button.primary:hover{opacity:.95;}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .btn-red{background:var(--danger);color:#fff;border:none;padding:8px;border-radius:8px;cursor:pointer;}
+  .btn-green{background:#10b981;color:#fff;border:none;padding:8px;border-radius:8px;cursor:pointer;}
+  .btn-yellow{background:#f59e0b;color:#fff;border:none;padding:8px;border-radius:8px;cursor:pointer;}
+  .table-wrapper{background:#fff;padding:8px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.06);overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;min-width:900px;}
+  th,td{padding:8px;border-bottom:1px solid #f1f1f1;text-align:center;font-size:13px;white-space:nowrap;}
+  th{background:var(--primary);color:#fff;position:sticky;top:0;}
+  .status-lunas{color:var(--ok);font-weight:700;}
+  .status-belum{color:var(--danger);font-weight:700;}
+  .flow-bar-container{position:relative;background:#f3f4f6;height:22px;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0 6px;}
+  .flow-bar{position:absolute;top:0;left:0;height:100%;border-radius:6px;transition:width .5s;z-index:1;opacity:.18;}
+  .flow-bar-spp{background:var(--primary);}
+  .flow-bar-bayar{background:#34d399;}
+  .flow-bar-tunggakan{background:var(--danger);}
+  .flow-bar-kelebihan{background:#facc15;}
+  .flow-text{position:relative;z-index:2;font-size:12px;line-height:22px;display:inline-block;padding:0 6px;background:rgba(255,255,255,.78);border-radius:4px;color:#111;font-weight:600;white-space:nowrap;}
+  .action{padding:6px;border-radius:8px;border:none;cursor:pointer;font-size:13px;}
+  .edit{background:#0ea5e9;color:#fff;}
+  .del{background:var(--danger);color:#fff;}
+  .small{font-size:12px;color:var(--muted);margin-top:6px;}
+  #loginForm{max-width:320px;margin:60px auto;background:#fff;padding:20px;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.2);}
+  #loginForm input{width:100%;margin-bottom:10px;}
+  #loginForm button{width:100%;}
+  @media(max-width:720px){ form{grid-template-columns:1fr;} table{min-width:720px;} }
+</style>
+</head>
+<body>
+
+<!-- LOGIN FORM -->
+<div id="loginForm">
+  <h2>Login Dashboard</h2>
+  <input type="email" id="email" placeholder="Email"/>
+  <input type="password" id="password" placeholder="Password"/>
+  <button id="btnLogin" class="primary">Login</button>
+  <div id="loginErr" class="small" style="color:red;"></div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="app" id="appRoot" style="display:none;">
+  <h1>SPP IZY — Dashboard Realtime</h1>
+  
+  <button id="btnLogout" class="btn-yellow">Logout</button>
+
+  <form id="form">
+    <div><label>Tanggal</label><input id="tanggal" type="date"/></div>
+    <div><label>Nama</label><input id="nama" type="text"/></div>
+    <div><label>Kelas</label>
+      <select id="kelas"><option value="">Pilih</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
+    </div>
+    <div><label>Bulan Bayar</label>
+      <select id="bulan"><option value="">Pilih</option>
+        <option>JANUARI</option><option>FEBRUARI</option><option>MARET</option><option>APRIL</option><option>MEI</option><option>JUNI</option>
+        <option>JULI</option><option>AGUSTUS</option><option>SEPTEMBER</option><option>OKTOBER</option><option>NOVEMBER</option><option>DESEMBER</option>
+      </select>
+    </div>
+    <div>
+      <label>SPP</label>
+      <input id="spp" type="text" placeholder="0"/>
+      <span id="sppDisplay"></span>
+    </div>
+    <div>
+      <label>Bayar</label>
+      <input id="bayar" type="text" placeholder="0"/>
+      <span id="bayarDisplay"></span>
+    </div>
+    <button class="primary" type="submit">Simpan</button>
+  </form>
+
+  <div class="controls">
+    <input id="filterNama" placeholder="Filter nama..." style="padding:8px;border-radius:8px;border:1px solid #ddd"/>
+    <select id="filterKelas" style="padding:8px;border-radius:8px;border:1px solid #ddd"><option value="">Filter Kelas</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
+    <select id="filterBulan" style="padding:8px;border-radius:8px;border:1px solid #ddd"><option value="">Filter Bulan</option><option>JANUARI</option><option>FEBRUARI</option><option>MARET</option><option>APRIL</option><option>MEI</option><option>JUNI</option><option>JULI</option><option>AGUSTUS</option><option>SEPTEMBER</option><option>OKTOBER</option><option>NOVEMBER</option><option>DESEMBER</option></select>
+    <select id="filterStatus" style="padding:8px;border-radius:8px;border:1px solid #ddd"><option value="">Filter Status</option><option value="LUNAS">LUNAS</option><option value="BELUM LUNAS">BELUM LUNAS</option></select>
+    <button class="btn-red" id="btnReset">Reset Semua</button>
+  </div>
+
+  <div class="table-wrapper">
+    <table id="txTable">
+      <thead>
+        <tr><th>Tanggal</th><th>Nama</th><th>Kelas</th><th>Bulan</th><th>SPP</th><th>Bayar</th><th>Tunggakan</th><th>Status</th><th>Kelebihan</th><th>Aksi</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h3>Rekap</h3>
+  <div id="rekapSiswa" class="small"></div>
+  <div id="rekapKelas" class="small"></div>
+  <div id="rekapBulan" class="small"></div>
+  <div id="rekapStatus" class="small"></div>
+  <div id="rekapGlobal" class="small"></div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAahd1xeCEmX0JUmLLzzZb9yDLXlz-KZ18",
+  authDomain: "spp-izy-b1911.firebaseapp.com",
+  projectId: "spp-izy-b1911",
+  storageBucket: "spp-izy-b1911.firebasestorage.app",
+  messagingSenderId: "533143603549",
+  appId: "1:533143603549:web:5396d4b9603b95907740b4"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const auth = firebase.auth();
+
+let allTransactions = [];
+
+// Format Rupiah
+function formatRupiah(num){ return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR'}).format(num||0);}
+function parseRupiah(str){return Number(String(str||'').replace(/\D/g,''))||0;}
+['spp','bayar'].forEach(id=>{
+  const inp=document.getElementById(id);
+  const disp=document.getElementById(id+'Display');
+  inp.addEventListener('input',()=>disp.textContent=formatRupiah(parseRupiah(inp.value)));
+});
+
+// Login
+document.getElementById('btnLogin').addEventListener('click', async ()=>{
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  try{
+    await auth.signInWithEmailAndPassword(email,password);
+    document.getElementById('loginForm').style.display='none';
+    document.getElementById('appRoot').style.display='block';
+    loadRealtime();
+  }catch(err){
+    document.getElementById('loginErr').textContent=err.message;
+  }
+});
+
+// Logout
+document.getElementById('btnLogout').addEventListener('click', async ()=>{
+  await auth.signOut();
+  location.reload();
+});
+
+// Form submit
+document.getElementById('form').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const tgl = document.getElementById('tanggal').value || new Date().toISOString().slice(0,10);
+  const nama = document.getElementById('nama').value.trim();
+  const kelas = document.getElementById('kelas').value;
+  const bulan = document.getElementById('bulan').value;
+  const spp = parseRupiah(document.getElementById('spp').value);
+  const bayar = parseRupiah(document.getElementById('bayar').value);
+
+  if(!nama || !kelas || !bulan) return alert('Nama, Kelas dan Bulan wajib diisi!');
+
+  await db.collection('transaksi').add({
+    tanggal:tgl,nama,kelas,bulan,spp,bayar,
+    tunggakan:Math.max(0,spp-bayar),
+    kelebihan:Math.max(0,bayar-spp),
+    status:bayar>=spp?'LUNAS':'BELUM LUNAS'
+  });
+  document.getElementById('form').reset();
+});
+
+// Reset
+document.getElementById('btnReset').addEventListener('click', async ()=>{
+  if(confirm('Hapus semua transaksi?')){
+    const snapshot = await db.collection('transaksi').get();
+    snapshot.forEach(doc=>doc.ref.delete());
+  }
+});
+
+// Realtime load
+function loadRealtime(){
+  db.collection('transaksi').orderBy('tanggal','desc').onSnapshot(snapshot=>{
+    allTransactions=[];
+    snapshot.forEach(doc=>allTransactions.push({id:doc.id,...doc.data()}));
+    renderTable();
+    renderRekap();
+  });
+}
+
+// Render table
+function renderTable(){
+  const tbody = document.querySelector('#txTable tbody');
+  tbody.innerHTML='';
+  let namaFilter=document.getElementById('filterNama').value.toLowerCase();
+  let kelasFilter=document.getElementById('filterKelas').value;
+  let bulanFilter=document.getElementById('filterBulan').value;
+  let statusFilter=document.getElementById('filterStatus').value;
+
+  allTransactions.forEach(tx=>{
+    if(namaFilter && !tx.nama.toLowerCase().includes(namaFilter)) return;
+    if(kelasFilter && tx.kelas!==kelasFilter) return;
+    if(bulanFilter && tx.bulan!==bulanFilter) return;
+    if(statusFilter && tx.status!==statusFilter) return;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML=`<td>${tx.tanggal}</td>
+      <td>${tx.nama}</td>
+      <td>${tx.kelas}</td>
+      <td>${tx.bulan}</td>
+      <td>${formatRupiah(tx.spp)}</td>
+      <td>${formatRupiah(tx.bayar)}</td>
+      <td>${formatRupiah(tx.tunggakan)}</td>
+      <td class="${tx.status==='LUNAS'?'status-lunas':'status-belum'}">${tx.status}</td>
+      <td>${formatRupiah(tx.kelebihan)}</td>
+      <td>
+        <button class="action edit" onclick="editTx('${tx.id}')">Edit</button>
+        <button class="action del" onclick="delTx('${tx.id}')">Hapus</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// Edit / Delete
+window.editTx=async id=>{
+  const doc = await db.collection('transaksi').doc(id).get();
+  if(!doc.exists) return alert('Data tidak ditemukan!');
+  const data=doc.data();
+  document.getElementById('tanggal').value=data.tanggal;
+  document.getElementById('nama').value=data.nama;
+  document.getElementById('kelas').value=data.kelas;
+  document.getElementById('bulan').value=data.bulan;
+  document.getElementById('spp').value=data.spp;
+  document.getElementById('bayar').value=data.bayar;
+  document.getElementById('sppDisplay').textContent=formatRupiah(data.spp);
+  document.getElementById('bayarDisplay').textContent=formatRupiah(data.bayar);
+
+  // Override form submit temporarily
+  const form = document.getElementById('form');
+  const oldHandler=form.onsubmit;
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const spp=parseRupiah(document.getElementById('spp').value);
+    const bayar=parseRupiah(document.getElementById('bayar').value);
+    await db.collection('transaksi').doc(id).update({
+      tanggal:document.getElementById('tanggal').value,
+      nama:document.getElementById('nama').value,
+      kelas:document.getElementById('kelas').value,
+      bulan:document.getElementById('bulan').value,
+      spp,s
+      bayar,
+      tunggakan:Math.max(0,spp-bayar),
+      kelebihan:Math.max(0,bayar-spp),
+      status:bayar>=spp?'LUNAS':'BELUM LUNAS'
+    });
+    form.reset();
+    form.onsubmit=oldHandler;
+  };
+}
+
+window.delTx=async id=>{
+  if(confirm('Hapus transaksi ini?')){
+    await db.collection('transaksi').doc(id).delete();
+  }
+}
+
+// Rekap
+function renderRekap(){
+  const perSiswa={},perKelas={},perBulan={},perStatus={total:0,spp:0,bayar:0,tunggakan:0,kelebihan:0};
+
+  allTransactions.forEach(tx=>{
+    // Per siswa
+    if(!perSiswa[tx.nama]) perSiswa[tx.nama]={spp:0,bayar:0,tunggakan:0,kelebihan:0};
+    perSiswa[tx.nama].spp+=tx.spp;
+    perSiswa[tx.nama].bayar+=tx.bayar;
+    perSiswa[tx.nama].tunggakan+=tx.tunggakan;
+    perSiswa[tx.nama].kelebihan+=tx.kelebihan;
+
+    // Per kelas
+    if(!perKelas[tx.kelas]) perKelas[tx.kelas]={spp:0,bayar:0,tunggakan:0,kelebihan:0};
+    perKelas[tx.kelas].spp+=tx.spp;
+    perKelas[tx.kelas].bayar+=tx.bayar;
+    perKelas[tx.kelas].tunggakan+=tx.tunggakan;
+    perKelas[tx.kelas].kelebihan+=tx.kelebihan;
+
+    // Per bulan
+    if(!perBulan[tx.bulan]) perBulan[tx.bulan]={spp:0,bayar:0,tunggakan:0,kelebihan:0};
+    perBulan[tx.bulan].spp+=tx.spp;
+    perBulan[tx.bulan].bayar+=tx.bayar;
+    perBulan[tx.bulan].tunggakan+=tx.tunggakan;
+    perBulan[tx.bulan].kelebihan+=tx.kelebihan;
+
+    // Per status
+    if(!perStatus[tx.status]) perStatus[tx.status]={spp:0,bayar:0,tunggakan:0,kelebihan:0};
+    perStatus[tx.status].spp+=tx.spp;
+    perStatus[tx.status].bayar+=tx.bayar;
+    perStatus[tx.status].tunggakan+=tx.tunggakan;
+    perStatus[tx.status].kelebihan+=tx.kelebihan;
+
+    // Global
+    perStatus.total+=1;
+    perStatus.spp+=tx.spp;
+    perStatus.bayar+=tx.bayar;
+    perStatus.tunggakan+=tx.tunggakan;
+    perStatus.kelebihan+=tx.kelebihan;
+  });
+
+  document.getElementById('rekapSiswa').innerHTML='Rekap per Siswa: '+Object.entries(perSiswa).map(([k,v])=>`${k} [SPP:${formatRupiah(v.spp)}, Bayar:${formatRupiah(v.bayar)}, Tunggakan:${formatRupiah(v.tunggakan)}, Kelebihan:${formatRupiah(v.kelebihan)}]`).join('<br/>');
+  document.getElementById('rekapKelas').innerHTML='Rekap per Kelas: '+Object.entries(perKelas).map(([k,v])=>`${k} [SPP:${formatRupiah(v.spp)}, Bayar:${formatRupiah(v.bayar)}, Tunggakan:${formatRupiah(v.tunggakan)}, Kelebihan:${formatRupiah(v.kelebihan)}]`).join('<br/>');
+  document.getElementById('rekapBulan').innerHTML='Rekap per Bulan: '+Object.entries(perBulan).map(([k,v])=>`${k} [SPP:${formatRupiah(v.spp)}, Bayar:${formatRupiah(v.bayar)}, Tunggakan:${formatRupiah(v.tunggakan)}, Kelebihan:${formatRupiah(v.kelebihan)}]`).join('<br/>');
+  document.getElementById('rekapStatus').innerHTML='Rekap per Status: '+Object.entries(perStatus).filter(([k])=>k!=='total' && k!=='spp' && k!=='bayar' && k!=='tunggakan' && k!=='kelebihan').map(([k,v])=>`${k} [SPP:${formatRupiah(v.spp)}, Bayar:${formatRupiah(v.bayar)}, Tunggakan:${formatRupiah(v.tunggakan)}, Kelebihan:${formatRupiah(v.kelebihan)}]`).join('<br/>');
+  document.getElementById('rekapGlobal').innerHTML='Rekap Global: Total Transaksi: '+perStatus.total+', SPP:'+formatRupiah(perStatus.spp)+', Bayar:'+formatRupiah(perStatus.bayar)+', Tunggakan:'+formatRupiah(perStatus.tunggakan)+', Kelebihan:'+formatRupiah(perStatus.kelebihan);
+}
+
+// Filter realtime
+['filterNama','filterKelas','filterBulan','filterStatus'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',renderTable);
+  document.getElementById(id).addEventListener('change',renderTable);
+});
+</script>
+</body>
+</html>
